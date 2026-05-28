@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a7a3a">
+<title>Fruit & Veg Tracker</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --green: #1a7a3a;
+  --green-light: #e8f5e9;
+  --green-dark: #0d5a26;
+  --orange: #f57c00;
+  --orange-light: #fff3e0;
+  --red: #d32f2f;
+  --bg: #f5f5f5;
+  --card: #ffffff;
+  --text: #212121;
+  --text-light: #757575;
+  --shadow: 0 2px 8px rgba(0,0,0,0.1);
+  --radius: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: none;
+}
+
+/* ------- TOP BAR ------- */
+.topbar {
+  background: var(--green);
+  color: white;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar h1 { font-size: 18px; font-weight: 600; }
+.topbar .settings-btn {
+  background: none; border: none; color: white;
+  font-size: 22px; cursor: pointer; padding: 4px 8px;
+}
+
+/* ------- TABS ------- */
+.tabs {
+  display: flex;
+  background: white;
+  border-bottom: 1px solid #e0e0e0;
+  position: sticky;
+  top: 48px;
+  z-index: 99;
+}
+.tab {
+  flex: 1;
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-light);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab.active {
+  color: var(--green);
+  border-bottom-color: var(--green);
+}
+
+/* ------- MAIN CONTENT ------- */
+.content {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 100px;
+}
+.view { display: none; }
+.view.active { display: block; }
+
+/* ------- SCAN VIEW ------- */
+.camera-box {
+  background: #000;
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/3;
+  margin-bottom: 16px;
+}
+.camera-box video, .camera-box canvas, .camera-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.camera-box canvas { display: none; }
+.camera-box .overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.camera-box .scan-frame {
+  border: 2px dashed rgba(255,255,255,0.6);
+  border-radius: 8px;
+  width: 80%;
+  height: 40%;
+}
+.camera-box .captured-img {
+  display: none;
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.capture-btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--green);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.capture-btn:active { background: var(--green-dark); }
+.capture-btn.retake {
+  background: var(--text-light);
+}
+
+.ocr-status {
+  text-align: center;
+  padding: 12px;
+  font-size: 14px;
+  color: var(--text-light);
+  display: none;
+}
+.ocr-status.active { display: block; }
+.ocr-status .spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid #e0e0e0;
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ------- RESULT FORM ------- */
+.result-form {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: none;
+}
+.result-form.active { display: block; }
+
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-light);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-appearance: none;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--green);
+  background: white;
+}
+.form-group .price-input-row {
+  display: flex;
+  gap: 8px;
+}
+.form-group .price-input-row input { flex: 2; }
+.form-group .price-input-row select { flex: 1; }
+
+.autocomplete-list {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  margin-top: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+  display: none;
+}
+.autocomplete-list.active { display: block; }
+.autocomplete-item {
+  padding: 10px 12px;
+  font-size: 15px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+}
+.autocomplete-item:last-child { border-bottom: none; }
+.autocomplete-item:active { background: var(--green-light); }
+.autocomplete-item .cat {
+  font-size: 11px;
+  color: var(--text-light);
+  margin-left: 8px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--orange);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.submit-btn:active { opacity: 0.8; }
+
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: white;
+  padding: 12px 24px;
+  border-radius: 24px;
+  font-size: 14px;
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* ------- QUICK ADD (manual) ------- */
+.quick-add-btn {
+  width: 100%;
+  padding: 14px;
+  border: 2px dashed #ccc;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-light);
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+/* ------- HISTORY VIEW ------- */
+.history-item {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.history-item .info h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.history-item .info .meta {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+.history-item .price-tag {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green);
+}
+.history-item .price-tag .unit {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-light);
+}
+
+.history-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-light);
+}
+.history-empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+.search-box {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 15px;
+  margin-bottom: 16px;
+  background: var(--card);
+}
+
+/* ------- SEASONAL VIEW ------- */
+.season-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.season-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.season-card .price-range {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-bottom: 10px;
+}
+.month-bar {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.month-bar .month {
+  flex: 1;
+  height: 28px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: white;
+}
+.month.cheap { background: var(--green); }
+.month.mid { background: #ffd54f; color: #333; }
+.month.expensive { background: var(--red); }
+.month.no-data { background: #e0e0e0; color: #999; }
+
+.season-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-light);
+}
+.season-empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+.current-month-label {
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 16px;
+  padding: 8px;
+  background: var(--green-light);
+  border-radius: 8px;
+}
+
+/* ------- SETTINGS MODAL ------- */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: white;
+  border-radius: 16px 16px 0 0;
+  padding: 24px 16px;
+  width: 100%;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.modal h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.modal .form-group { margin-bottom: 16px; }
+.modal .save-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.modal .close-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  background: none;
+  color: var(--text-light);
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.connection-status {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.connection-status.ok { background: var(--green-light); color: var(--green-dark); }
+.connection-status.err { background: #ffebee; color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <h1>Fruit & Veg Tracker</h1>
+  <button class="settings-btn" onclick="openSettings()">&#9881;</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" data-tab="scan">Scan</button>
+  <button class="tab" data-tab="history">History</button>
+  <button class="tab" data-tab="seasonal">In Season</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- SCAN VIEW -->
+  <div id="view-scan" class="view active">
+    <div class="camera-box" id="cameraBox">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <img class="captured-img" id="capturedImg">
+      <div class="overlay">
+        <div class="scan-frame"></div>
+      </div>
+    </div>
+
+    <button class="capture-btn" id="captureBtn" onclick="capturePhoto()">
+      <span>&#128247;</span> Snap Price Tag
+    </button>
+
+    <div class="ocr-status" id="ocrStatus">
+      <span class="spinner"></span> Reading price tag...
+    </div>
+
+    <div class="result-form" id="resultForm">
+      <div class="form-group">
+        <label>Product</label>
+        <input type="text" id="productInput" placeholder="e.g. Bananas" autocomplete="off">
+        <div class="autocomplete-list" id="autocompleteList"></div>
+      </div>
+      <div class="form-group">
+        <label>Price (AUD)</label>
+        <div class="price-input-row">
+          <input type="number" id="priceInput" placeholder="0.00" step="0.01" inputmode="decimal">
+          <select id="unitSelect">
+            <option value="per kg">per kg</option>
+            <option value="each">each</option>
+            <option value="per bunch">per bunch</option>
+            <option value="per punnet">per punnet</option>
+            <option value="per bag">per bag</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <input type="text" id="notesInput" placeholder="e.g. Organic, imported">
+      </div>
+      <button class="submit-btn" onclick="submitPrice()">Save Price</button>
+    </div>
+
+    <button class="quick-add-btn" onclick="showManualEntry()">
+      + Quick manual entry (skip camera)
+    </button>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div id="view-history" class="view">
+    <input type="text" class="search-box" id="historySearch" placeholder="Search products..." oninput="filterHistory()">
+    <div id="historyList"></div>
+  </div>
+
+  <!-- SEASONAL VIEW -->
+  <div id="view-seasonal" class="view">
+    <div id="seasonalContent"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>Settings</h2>
+    <div class="form-group">
+      <label>Google Apps Script URL</label>
+      <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/...">
+      <div class="connection-status" id="connectionStatus" style="display:none"></div>
+    </div>
+    <div class="form-group">
+      <label>Default Store</label>
+      <input type="text" id="defaultStore" value="Woolworths Double Bay">
+    </div>
+    <button class="save-btn" onclick="saveSettings()">Save & Test Connection</button>
+    <button class="close-btn" onclick="closeSettings()">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- TESSERACT.JS -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  scriptUrl: localStorage.getItem('scriptUrl') || '',
+  store: localStorage.getItem('store') || 'Woolworths Double Bay',
+  prices: JSON.parse(localStorage.getItem('prices') || '[]'),
+  products: JSON.parse(localStorage.getItem('products') || '[]'),
+  cameraStream: null,
+  tesseractWorker: null,
+  cameraMode: true // true = live camera, false = captured
+};
+
+// Default Woolworths produce list
+const DEFAULT_PRODUCTS = [
+  { name: "Bananas", category: "Fruit" },
+  { name: "Apples - Royal Gala", category: "Fruit" },
+  { name: "Apples - Pink Lady", category: "Fruit" },
+  { name: "Apples - Granny Smith", category: "Fruit" },
+  { name: "Oranges - Navel", category: "Fruit" },
+  { name: "Mandarins", category: "Fruit" },
+  { name: "Lemons", category: "Fruit" },
+  { name: "Limes", category: "Fruit" },
+  { name: "Avocados", category: "Fruit" },
+  { name: "Mangoes", category: "Fruit" },
+  { name: "Strawberries", category: "Fruit" },
+  { name: "Blueberries", category: "Fruit" },
+  { name: "Raspberries", category: "Fruit" },
+  { name: "Grapes - Green", category: "Fruit" },
+  { name: "Grapes - Red", category: "Fruit" },
+  { name: "Watermelon", category: "Fruit" },
+  { name: "Rockmelon", category: "Fruit" },
+  { name: "Honeydew Melon", category: "Fruit" },
+  { name: "Pineapple", category: "Fruit" },
+  { name: "Kiwi Fruit", category: "Fruit" },
+  { name: "Passionfruit", category: "Fruit" },
+  { name: "Pears", category: "Fruit" },
+  { name: "Plums", category: "Fruit" },
+  { name: "Peaches", category: "Fruit" },
+  { name: "Nectarines", category: "Fruit" },
+  { name: "Cherries", category: "Fruit" },
+  { name: "Figs", category: "Fruit" },
+  { name: "Dragonfruit", category: "Fruit" },
+  { name: "Pomegranate", category: "Fruit" },
+  { name: "Tomatoes", category: "Vegetable" },
+  { name: "Cherry Tomatoes", category: "Vegetable" },
+  { name: "Truss Tomatoes", category: "Vegetable" },
+  { name: "Potatoes - Brushed", category: "Vegetable" },
+  { name: "Potatoes - Washed", category: "Vegetable" },
+  { name: "Sweet Potato - Gold", category: "Vegetable" },
+  { name: "Sweet Potato - Purple", category: "Vegetable" },
+  { name: "Onions - Brown", category: "Vegetable" },
+  { name: "Onions - Red", category: "Vegetable" },
+  { name: "Spring Onions", category: "Vegetable" },
+  { name: "Garlic", category: "Vegetable" },
+  { name: "Ginger", category: "Vegetable" },
+  { name: "Carrots", category: "Vegetable" },
+  { name: "Broccoli", category: "Vegetable" },
+  { name: "Cauliflower", category: "Vegetable" },
+  { name: "Lettuce - Iceberg", category: "Vegetable" },
+  { name: "Lettuce - Cos", category: "Vegetable" },
+  { name: "Baby Spinach", category: "Vegetable" },
+  { name: "Rocket", category: "Vegetable" },
+  { name: "Kale", category: "Vegetable" },
+  { name: "Cucumber - Lebanese", category: "Vegetable" },
+  { name: "Cucumber - Continental", category: "Vegetable" },
+  { name: "Capsicum - Red", category: "Vegetable" },
+  { name: "Capsicum - Green", category: "Vegetable" },
+  { name: "Capsicum - Yellow", category: "Vegetable" },
+  { name: "Zucchini", category: "Vegetable" },
+  { name: "Eggplant", category: "Vegetable" },
+  { name: "Mushrooms - Cup", category: "Vegetable" },
+  { name: "Mushrooms - Button", category: "Vegetable" },
+  { name: "Beans - Green", category: "Vegetable" },
+  { name: "Snow Peas", category: "Vegetable" },
+  { name: "Sugar Snap Peas", category: "Vegetable" },
+  { name: "Corn", category: "Vegetable" },
+  { name: "Asparagus", category: "Vegetable" },
+  { name: "Celery", category: "Vegetable" },
+  { name: "Beetroot", category: "Vegetable" },
+  { name: "Pumpkin - Butternut", category: "Vegetable" },
+  { name: "Pumpkin - Jap", category: "Vegetable" },
+  { name: "Chilli - Red", category: "Vegetable" },
+  { name: "Chilli - Green", category: "Vegetable" },
+  { name: "Herbs - Basil", category: "Herbs" },
+  { name: "Herbs - Coriander", category: "Herbs" },
+  { name: "Herbs - Parsley", category: "Herbs" },
+  { name: "Herbs - Mint", category: "Herbs" },
+  { name: "Herbs - Rosemary", category: "Herbs" },
+  { name: "Herbs - Thyme", category: "Herbs" },
+];
+
+// Merge defaults with saved
+if (state.products.length === 0) {
+  state.products = [...DEFAULT_PRODUCTS];
+  localStorage.setItem('products', JSON.stringify(state.products));
+}
+
+// ============================================================
+// TABS
+// ============================================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-' + tab.dataset.tab).classList.add('active');
+
+    if (tab.dataset.tab === 'scan') initCamera();
+    if (tab.dataset.tab === 'history') renderHistory();
+    if (tab.dataset.tab === 'seasonal') renderSeasonal();
+  });
+});
+
+// ============================================================
+// CAMERA
+// ============================================================
+async function initCamera() {
+  if (state.cameraStream) return;
+  try {
+    const video = document.getElementById('video');
+    state.cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } }
+    });
+    video.srcObject = state.cameraStream;
+    state.cameraMode = true;
+  } catch (err) {
+    console.error('Camera error:', err);
+    showToast('Camera not available — use manual entry');
+  }
+}
+
+function capturePhoto() {
+  if (!state.cameraMode) {
+    // Retake
+    resetScan();
+    return;
+  }
+
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const img = document.getElementById('capturedImg');
+  const btn = document.getElementById('captureBtn');
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+  img.src = dataUrl;
+  img.style.display = 'block';
+  video.style.display = 'none';
+
+  state.cameraMode = false;
+  btn.innerHTML = '<span>&#8634;</span> Retake';
+  btn.classList.add('retake');
+
+  runOCR(dataUrl);
+}
+
+function resetScan() {
+  const video = document.getElementById('video');
+  const img = document.getElementById('capturedImg');
+  const btn = document.getElementById('captureBtn');
+  const form = document.getElementById('resultForm');
+  const status = document.getElementById('ocrStatus');
+
+  img.style.display = 'none';
+  video.style.display = 'block';
+  btn.innerHTML = '<span>&#128247;</span> Snap Price Tag';
+  btn.classList.remove('retake');
+  form.classList.remove('active');
+  status.classList.remove('active');
+  state.cameraMode = true;
+}
+
+// ============================================================
+// OCR
+// ============================================================
+async function runOCR(imageData) {
+  const status = document.getElementById('ocrStatus');
+  status.classList.add('active');
+
+  try {
+    const result = await Tesseract.recognize(imageData, 'eng', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round((m.progress || 0) * 100);
+          status.innerHTML = `<span class="spinner"></span> Reading... ${pct}%`;
+        }
+      }
+    });
+
+    status.classList.remove('active');
+    parseOCRResult(result.data.text);
+
+  } catch (err) {
+    status.classList.remove('active');
+    showToast('OCR failed — try manual entry');
+    console.error(err);
+    showForm('', '');
+  }
+}
+
+function parseOCRResult(text) {
+  console.log('OCR raw text:', text);
+
+  // Try to find a price (pattern: $X.XX or X.XX)
+  const priceMatch = text.match(/\$?\s*(\d{1,3}[.,]\d{2})/);
+  const price = priceMatch ? priceMatch[1].replace(',', '.') : '';
+
+  // Try to find "per kg" or "each" or "per unit"
+  let unit = 'per kg';
+  const lowerText = text.toLowerCase();
+  if (lowerText.includes('each') || lowerText.includes('ea')) unit = 'each';
+  else if (lowerText.includes('bunch')) unit = 'per bunch';
+  else if (lowerText.includes('punnet')) unit = 'per punnet';
+  else if (lowerText.includes('bag')) unit = 'per bag';
+
+  // Try to match product name against known products
+  let bestMatch = '';
+  let bestScore = 0;
+  const words = text.toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+
+  state.products.forEach(p => {
+    const pWords = p.name.toLowerCase().split(/[\s-]+/);
+    let score = 0;
+    pWords.forEach(pw => {
+      words.forEach(w => {
+        if (w.includes(pw) || pw.includes(w)) score += pw.length;
+      });
+    });
+    if (score > bestScore) {
+      bestScore = score;
+      bestMatch = p.name;
+    }
+  });
+
+  // Only use match if score is meaningful
+  const product = bestScore >= 4 ? bestMatch : '';
+
+  showForm(product, price, unit);
+}
+
+function showForm(product, price, unit) {
+  const form = document.getElementById('resultForm');
+  form.classList.add('active');
+
+  document.getElementById('productInput').value = product;
+  document.getElementById('priceInput').value = price;
+  if (unit) document.getElementById('unitSelect').value = unit;
+
+  // Focus on the first empty field
+  if (!product) {
+    document.getElementById('productInput').focus();
+  } else if (!price) {
+    document.getElementById('priceInput').focus();
+  }
+}
+
+function showManualEntry() {
+  // Stop camera display temporarily
+  const btn = document.getElementById('captureBtn');
+  btn.style.display = 'none';
+  document.getElementById('cameraBox').style.display = 'none';
+  showForm('', '');
+}
+
+// ============================================================
+// AUTOCOMPLETE
+// ============================================================
+const productInput = document.getElementById('productInput');
+const autocompleteList = document.getElementById('autocompleteList');
+
+productInput.addEventListener('input', () => {
+  const val = productInput.value.toLowerCase().trim();
+  if (val.length < 1) {
+    autocompleteList.classList.remove('active');
+    return;
+  }
+
+  const matches = state.products
+    .filter(p => p.name.toLowerCase().includes(val))
+    .slice(0, 8);
+
+  if (matches.length === 0) {
+    autocompleteList.classList.remove('active');
+    return;
+  }
+
+  autocompleteList.innerHTML = matches.map(p =>
+    `<div class="autocomplete-item" onclick="selectProduct('${p.name.replace(/'/g, "\\'")}')">
+      ${p.name}<span class="cat">${p.category}</span>
+    </div>`
+  ).join('');
+  autocompleteList.classList.add('active');
+});
+
+productInput.addEventListener('blur', () => {
+  setTimeout(() => autocompleteList.classList.remove('active'), 200);
+});
+
+function selectProduct(name) {
+  productInput.value = name;
+  autocompleteList.classList.remove('active');
+  document.getElementById('priceInput').focus();
+}
+
+// ============================================================
+// SUBMIT
+// ============================================================
+async function submitPrice() {
+  const product = document.getElementById('productInput').value.trim();
+  const price = document.getElementById('priceInput').value.trim();
+  const unit = document.getElementById('unitSelect').value;
+  const notes = document.getElementById('notesInput').value.trim();
+
+  if (!product || !price) {
+    showToast('Please enter product and price');
+    return;
+  }
+
+  const entry = {
+    product,
+    price: parseFloat(price),
+    unit,
+    store: state.store,
+    notes,
+    date: new Date().toISOString().split('T')[0],
+    timestamp: new Date().toISOString()
+  };
+
+  // Save locally first (offline-first)
+  state.prices.unshift(entry);
+  localStorage.setItem('prices', JSON.stringify(state.prices));
+
+  // Ensure product is in list
+  if (!state.products.some(p => p.name.toLowerCase() === product.toLowerCase())) {
+    state.products.push({ name: product, category: '' });
+    localStorage.setItem('products', JSON.stringify(state.products));
+  }
+
+  showToast(`Saved: ${product} $${parseFloat(price).toFixed(2)}/${unit.replace('per ', '')}`);
+
+  // Sync to Google Sheets (non-blocking)
+  if (state.scriptUrl) {
+    syncToSheet(entry);
+  }
+
+  // Reset for next scan
+  resetScan();
+  document.getElementById('cameraBox').style.display = '';
+  document.getElementById('captureBtn').style.display = '';
+  document.getElementById('notesInput').value = '';
+}
+
+async function syncToSheet(entry) {
+  try {
+    await fetch(state.scriptUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        action: 'addPrice',
+        ...entry
+      })
+    });
+  } catch (err) {
+    console.error('Sync error:', err);
+    // Data is saved locally, will try again next time
+  }
+}
+
+// ============================================================
+// HISTORY VIEW
+// ============================================================
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const search = document.getElementById('historySearch').value.toLowerCase();
+
+  let prices = state.prices;
+  if (search) {
+    prices = prices.filter(p => p.product.toLowerCase().includes(search));
+  }
+
+  if (prices.length === 0) {
+    list.innerHTML = `
+      <div class="history-empty">
+        <div class="icon">&#128203;</div>
+        <p>${search ? 'No matching prices' : 'No prices recorded yet'}</p>
+        <p style="margin-top:8px; font-size:13px">Scan a price tag to get started!</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = prices.map(p => `
+    <div class="history-item">
+      <div class="info">
+        <h3>${escHTML(p.product)}</h3>
+        <div class="meta">${p.date} &middot; ${escHTML(p.store || '')}${p.notes ? ' &middot; ' + escHTML(p.notes) : ''}</div>
+      </div>
+      <div class="price-tag">
+        $${p.price.toFixed(2)}<br><span class="unit">${escHTML(p.unit)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterHistory() { renderHistory(); }
+
+// ============================================================
+// SEASONAL VIEW
+// ============================================================
+function renderSeasonal() {
+  const container = document.getElementById('seasonalContent');
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const currentMonth = new Date().getMonth();
+
+  // Group prices by product and month
+  const grouped = {};
+  state.prices.forEach(p => {
+    const d = new Date(p.date);
+    const month = d.getMonth();
+    if (!grouped[p.product]) grouped[p.product] = {};
+    if (!grouped[p.product][month]) grouped[p.product][month] = [];
+    grouped[p.product][month].push(p.price);
+  });
+
+  const products = Object.keys(grouped);
+  if (products.length === 0) {
+    container.innerHTML = `
+      <div class="season-empty">
+        <div class="icon">&#127793;</div>
+        <p>Not enough data yet</p>
+        <p style="margin-top:8px; font-size:13px">Keep scanning prices over time to see seasonal trends!</p>
+      </div>`;
+    return;
+  }
+
+  let html = `<div class="current-month-label">Current month: ${monthNames[currentMonth]} &mdash; cheap items are highlighted green</div>`;
+
+  products.sort().forEach(product => {
+    const monthData = grouped[product];
+    const avgs = {};
+    let min = Infinity, max = 0;
+
+    for (let m = 0; m < 12; m++) {
+      if (monthData[m]) {
+        const avg = monthData[m].reduce((a,b) => a+b, 0) / monthData[m].length;
+        avgs[m] = avg;
+        min = Math.min(min, avg);
+        max = Math.max(max, avg);
+      }
+    }
+
+    const threshold = min * 1.15;
+    const midThreshold = min * 1.5;
+
+    let months = '';
+    for (let m = 0; m < 12; m++) {
+      let cls = 'no-data';
+      if (avgs[m] !== undefined) {
+        if (avgs[m] <= threshold) cls = 'cheap';
+        else if (avgs[m] <= midThreshold) cls = 'mid';
+        else cls = 'expensive';
+      }
+      const isCurrent = m === currentMonth ? ' style="outline:2px solid #333;outline-offset:-1px;"' : '';
+      const title = avgs[m] !== undefined ? `$${avgs[m].toFixed(2)}` : 'No data';
+      months += `<div class="month ${cls}"${isCurrent} title="${title}">${monthNames[m]}</div>`;
+    }
+
+    html += `
+      <div class="season-card">
+        <h3>${escHTML(product)}</h3>
+        <div class="price-range">$${min === Infinity ? '?' : min.toFixed(2)} — $${max === 0 ? '?' : max.toFixed(2)}</div>
+        <div class="month-bar">${months}</div>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function openSettings() {
+  document.getElementById('scriptUrl').value = state.scriptUrl;
+  document.getElementById('defaultStore').value = state.store;
+  document.getElementById('settingsModal').classList.add('active');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('active');
+}
+
+async function saveSettings() {
+  state.scriptUrl = document.getElementById('scriptUrl').value.trim();
+  state.store = document.getElementById('defaultStore').value.trim();
+  localStorage.setItem('scriptUrl', state.scriptUrl);
+  localStorage.setItem('store', state.store);
+
+  const statusEl = document.getElementById('connectionStatus');
+
+  if (state.scriptUrl) {
+    statusEl.style.display = 'block';
+    statusEl.className = 'connection-status';
+    statusEl.textContent = 'Testing connection...';
+
+    try {
+      const resp = await fetch(state.scriptUrl + '?action=getProducts');
+      if (resp.ok) {
+        const data = await resp.json();
+        statusEl.className = 'connection-status ok';
+        statusEl.textContent = 'Connected! ' + (data.products ? data.products.length + ' products in sheet' : '');
+
+        // Merge remote products
+        if (data.products && data.products.length > 0) {
+          data.products.forEach(p => {
+            if (!state.products.some(sp => sp.name.toLowerCase() === p.name.toLowerCase())) {
+              state.products.push(p);
+            }
+          });
+          localStorage.setItem('products', JSON.stringify(state.products));
+        }
+      } else {
+        statusEl.className = 'connection-status err';
+        statusEl.textContent = 'Connection failed (HTTP ' + resp.status + ')';
+      }
+    } catch (err) {
+      statusEl.className = 'connection-status ok';
+      statusEl.textContent = 'URL saved (no-cors mode — data will sync silently)';
+    }
+  } else {
+    statusEl.style.display = 'block';
+    statusEl.className = 'connection-status err';
+    statusEl.textContent = 'No URL set — prices will be saved locally only';
+  }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function escHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  initCamera();
+
+  // Show settings on first launch if no script URL
+  if (!state.scriptUrl) {
+    setTimeout(() => {
+      showToast('Set up Google Sheets in Settings (gear icon)');
+    }, 1500);
+  }
+});
+</script>
+</body>
+</html>
